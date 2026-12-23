@@ -137,7 +137,8 @@ void Lexer::lexCharacter() {
         if(len >= input.size() || input[len] != '\'')
             throw GlassError::LexerError("Character is started but is not terminated", input[len - 1]);
 
-        character = input[len - 1];
+        character += input[len - 1];
+        len++;
     }
     else if(len < input.size() && input[len] == '\\') {
         len++;
@@ -146,30 +147,90 @@ void Lexer::lexCharacter() {
         
         switch(input[len]) {
             case 'n':
-                character = '\n';
+                character += '\n';
                 break;
             case 'r':
-                character = '\r';
+                character += '\r';
                 break;
             case 't':
-                character = '\t';
+                character += '\t';
                 break;
             case '\'':
-                character = '\'';
+                character += '\'';
                 break;
             case '"':
-                character = '\"';
+                character += '\"';
                 break;
             case '\\':
-                character = '\\';
+                character += '\\';
                 break;
             default:
                 throw GlassError::LexerError("Invalid escape sequence", input[len]);
         }
-        
+
+        if(len >= input.size() || input[len] != '\'')
+            throw GlassError::LexerError("Character is started but is not terminated", input[len - 1]);
+
+        len++;
     }
 
     Token t(Token::CharLiteral, character);
+    tokens.push_back(t);
+    input = input.substr(len);
+}
+
+// probably broken and needs ffixing
+void Lexer::lexString() {
+    if(input.empty() || input[0] != '"')
+        throw std::logic_error("Failure to meet function precondition");
+
+    std::size_t len = 1;
+    std::string str;
+    while(len < input.size() && input[len] != '"') {
+        if(len < input.size() && input[len] != '\\') {
+            len++;
+            if(len >= input.size() || input[len] != '\'')
+                throw GlassError::LexerError("Character is started but is not terminated", input[len - 1]);
+
+            str += input[len - 1];
+            len++;
+        }
+        else if(len < input.size() && input[len] == '\\') {
+            len++;
+            if(len >= input.size())
+                throw GlassError::LexerError("Unterminated escape sequence", input[len - 1]);
+            
+            switch(input[len]) {
+                case 'n':
+                    str += '\n';
+                    break;
+                case 'r':
+                    str += '\r';
+                    break;
+                case 't':
+                    str += '\t';
+                    break;
+                case '\'':
+                    str += '\'';
+                    break;
+                case '"':
+                    str += '\"';
+                    break;
+                case '\\':
+                    str += '\\';
+                    break;
+                default:
+                    throw GlassError::LexerError("Invalid escape sequence", input[len]);
+            }
+
+            if(len >= input.size() || input[len] != '\'')
+                throw GlassError::LexerError("Character is started but is not terminated", input[len - 1]);
+
+            len++;
+        }
+    }
+
+    Token t(Token::StringLiteral, str);
     tokens.push_back(t);
     input = input.substr(len);
 }
