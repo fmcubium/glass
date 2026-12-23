@@ -6,6 +6,7 @@
 #include <array>
 #include <stdexcept>
 
+#include "glass_error.h"
 #include "parse/token.h"
 
 class Lexer {

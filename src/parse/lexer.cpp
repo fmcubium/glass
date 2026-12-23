@@ -120,3 +120,56 @@ void Lexer::lexOperator() {
     input = input.substr(len);
     
 }
+
+void Lexer::lexCharacter() {
+    if(input.empty() || input[0] != '\'')
+        throw std::logic_error("Failure to meet function precondition");
+    
+    std::size_t len = 1;
+    if(len >= input.size())
+        throw GlassError::LexerError("Character is started but is not terminated", '\0');
+    else if(input[len] == '\'' || input[len] == '\n' || input[len] == '\r' || input[len] == '\t')
+        throw GlassError::LexerError("Invalid character", input[len]);
+    
+    std::string character;
+    if(len < input.size() && input[len] != '\\') {
+        len++;
+        if(len >= input.size() || input[len] != '\'')
+            throw GlassError::LexerError("Character is started but is not terminated", input[len - 1]);
+
+        character = input[len - 1];
+    }
+    else if(len < input.size() && input[len] == '\\') {
+        len++;
+        if(len >= input.size())
+            throw GlassError::LexerError("Unterminated escape sequence", input[len - 1]);
+        
+        switch(input[len]) {
+            case 'n':
+                character = '\n';
+                break;
+            case 'r':
+                character = '\r';
+                break;
+            case 't':
+                character = '\t';
+                break;
+            case '\'':
+                character = '\'';
+                break;
+            case '"':
+                character = '\"';
+                break;
+            case '\\':
+                character = '\\';
+                break;
+            default:
+                throw GlassError::LexerError("Invalid escape sequence", input[len]);
+        }
+        
+    }
+
+    Token t(Token::CharLiteral, character);
+    tokens.push_back(t);
+    input = input.substr(len);
+}
